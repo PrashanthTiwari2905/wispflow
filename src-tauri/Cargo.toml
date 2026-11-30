@@ -1,0 +1,44 @@
+[package]
+name = "wispflow"
+version = "0.1.0"
+description = "Local voice dictation for macOS"
+edition = "2021"
+rust-version = "1.77"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# tray-icon: menu-bar icon. image-png: load tray PNG. macos-private-api: transparent pill window.
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Audio: CoreAudio capture, lock-free SPSC ring buffer, FFT resampler to 16 kHz.
+cpal = "0.15"
+rtrb = "0.3"
+rubato = "0.15"
+# Speech: whisper.cpp bindings, CPU only (no "metal"/"coreml" features).
+whisper-rs = "0.14"
+# History + settings. "bundled" compiles SQLite in, no system library needed.
+rusqlite = { version = "0.32", features = ["bundled"] }
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+core-foundation-sys = "0.8"
+
+[profile.dev]
+# Keep incremental builds fast on a dual-core CPU, but optimise dependencies
+# (whisper/audio code is unusably slow at opt-level 0).
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+# Thin LTO keeps release builds tolerable on 2 cores; strip shrinks the binary.
+lto = "thin"
+codegen-units = 4
+strip = true

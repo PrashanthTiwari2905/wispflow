@@ -1,0 +1,51 @@
+# Builds Wispflow.dmg for every Mac (Intel + Apple silicon in one app) and
+# attaches it to a GitHub release. Runs when a version tag is pushed:
+#   git tag v0.1.1 && git push origin v0.1.1
+# The website's Download button always points at the newest release's Wispflow.dmg.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    env:
+      # Portable CPU flags for whisper.cpp (see the file); local builds don't use this.
+      CMAKE_PROJECT_INCLUDE_BEFORE: ${{ github.workspace }}/src-tauri/cmake/portable.cmake
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Build universal app
+        run: npm run tauri build -- --target universal-apple-darwin --bundles dmg
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DMG=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)
+          cp "$DMG" Wispflow.dmg
+          TAG="$GITHUB_REF_NAME"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Wispflow ${TAG#v}" \
+            --notes "Download **Wispflow.dmg**, open it and drag Wispflow into Applications. Works on Intel and Apple silicon Macs with macOS 12 or later."
+          gh release upload "$TAG" Wispflow.dmg --clobber
