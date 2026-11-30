@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest  # Apple silicon; builds both Intel and Apple silicon
     env:
       # Portable CPU flags for whisper.cpp (see the file); local builds don't use this.
       CMAKE_PROJECT_INCLUDE_BEFORE: ${{ github.workspace }}/src-tauri/cmake/portable.cmake
