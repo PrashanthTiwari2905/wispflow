@@ -63,7 +63,7 @@ Wispflow lives in the menu bar and has no Dock icon. Closing its window doesn't 
 | 5 | SQLite history and settings, configurable shortcut, clear history, delete model | 🧪 Database and shortcut parsing tested; UI awaiting a hands-on test |
 | 6 | Performance dashboard: CPU and RAM via Mach/libproc, GPU via IOKit/Metal | 🧪 All sources return real data on the target Mac |
 | 11 | Wispr Flow parity: hold fn to talk, sounds, auto-mute, paste last (⌃⌘V), backtrack, spoken punctuation, emails and URLs, mic selection, speculative captions with reuse | 🔨 Implemented; 18 automated tests pass. Awaiting a hands-on test |
-| 19 | Public release: source on GitHub, website on GitHub Pages (`.github/workflows/pages.yml`, rebuilt on every change to `landing/`), and a universal Intel + Apple silicon `Wispflow.dmg` built by GitHub Actions on every version tag (`.github/workflows/release.yml`) with portable CPU flags for whisper.cpp (`src-tauri/cmake/portable.cmake`; local builds stay tuned to this Mac). Ad-hoc signed. `npm run landing` opens the website locally. Personal names and addresses in tests replaced by a made-up person | 🔨 Implemented; 26 automated tests pass. First cloud build pending |
+| 19 | Public release: source on GitHub, website on GitHub Pages (`.github/workflows/pages.yml`, rebuilt on every change to `landing/`), and a universal Intel + Apple silicon `Wispflow.dmg` built by GitHub Actions on every version tag (`.github/workflows/release.yml`) with portable CPU flags for whisper.cpp (`src-tauri/cmake/portable.cmake`; local builds stay tuned to this Mac). Ad-hoc signed. `npm run landing` opens the website locally, and `npm run tauri dev` opens it first, then the app. Personal names and addresses in tests replaced by a made-up person | 🔨 Implemented; 26 automated tests pass. First cloud build pending |
 | 18 | Visual redesign, away from the generic "AI template" look. App: native macOS utility style: hidden title bar with real sidebar vibrancy (`titleBarStyle: Overlay`, `windowEffects: sidebar`), system font only, neutral greys, controls follow the macOS accent colour, red only while recording, System Settings-style grouped rows with switches, no greeting or stat cards. Logo (dark tile, four voice bars) in the sidebar, on the landing page and as a new app icon (centred, macOS icon grid). Landing page rewritten: keycap headline, Mail demo with the real HUD, "you say → Wispflow types" examples, spec sheet, honest install FAQ | 🔨 Implemented; type-checks, config validates, landing checked in Chrome at desktop and phone widths. Awaiting a hands-on look at the app |
 | 17 | Zero-step setup: on first launch the model downloads in the background ("Setting up Wispflow" with progress and time left on Home, retries while offline, resumes after a dropped connection, size and ggml-signature check), then is selected and loaded automatically. Other models: "Download and use" in Settings. Landing page button "Download Wispflow" points at the latest GitHub release | 🔨 Implemented; type-checks. Awaiting a hands-on test |
 | 16 | Smoother interface: every setting, dictionary and snippet change shows instantly and saves in the background (rolled back only if saving fails), history rows disappear at once on delete, gentle page transitions. Landing page (`landing/index.html`, one static file) and a release guide ([docs/DEPLOY.md](docs/DEPLOY.md)). Everything stays local: no cloud, no accounts | 🔨 Implemented; type-checks and builds |
@@ -166,6 +166,21 @@ The **Home** tab shows the status of both permissions and has buttons that open 
 When you run with `npm run tauri dev`, macOS attributes both permissions to the app that launched Wispflow (Terminal or VS Code), so that's the app to allow. A built `Wispflow.app` asks for itself. Unsigned local builds may need permission re-granted after a rebuild; reset with `tccutil reset Accessibility com.wispflow.app`.
 
 Input Monitoring is **not** needed. The global shortcut uses the system hotkey API.
+
+## Built with
+
+| Tool | What it does in the background |
+|---|---|
+| **Tauri v2** (Rust) | Runs the app: menu-bar icon, windows, the floating pill, and the bridge between the UI and Rust |
+| **whisper.cpp** (via `whisper-rs`) | Turns your speech into text, on the CPU, entirely on your Mac |
+| **cpal** + **rtrb** | Captures the microphone through CoreAudio and passes audio between threads without locks |
+| **rubato** | Resamples microphone audio to the 16 kHz Whisper expects |
+| **SQLite** (via `rusqlite`) | Stores history, settings, dictionary and snippets locally |
+| **tauri-plugin-global-shortcut** | Listens for ⌥ Space (or your own shortcut) in any app |
+| **tauri-plugin-notification** | Shows the "Inserted" notification |
+| **objc2**, **core-foundation-sys**, **libc** | Call native macOS APIs: typing into apps, the clipboard, permissions, CPU, RAM and GPU stats |
+| **React + TypeScript + Vite** | The settings, history and dashboard window |
+| **GitHub Actions** | Builds `Wispflow.dmg` on every version tag and publishes the website to GitHub Pages |
 
 ## Architecture
 
